@@ -67,6 +67,12 @@
   }
   .months button[aria-pressed="true"] { background: var(--light); color: var(--navy); border-color: var(--light); }
 
+  .filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0 16px; }
+  .filters .months { margin: 0; }
+  .seg { display: inline-flex; background: var(--charcoal); border: 1px solid var(--slate); border-radius: 999px; padding: 3px; }
+  .seg button { font: 500 14px/1 Inter, sans-serif; color: var(--light); background: none; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--mint); color: #06221A; }
+  .seg.small button { padding: 6px 12px; font-size: 13px; }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
   .card { background: var(--charcoal); border: 1px solid var(--slate); border-radius: var(--radius); padding: 16px 18px; }
@@ -135,27 +141,35 @@
     <a class="btn" href="https://t.me/+S_0ANysigNlkYmQ0" target="_blank" rel="noopener">Unirme gratis →</a>
   </div>
 
-  <div class="months" id="months" role="group" aria-label="Elegir mes"></div>
+  <div class="filters">
+    <div class="seg" role="group" aria-label="Agrupar por">
+      <button data-mode="mes" aria-pressed="true">Mes</button><button data-mode="semana" aria-pressed="false">Semana</button><button data-mode="todo" aria-pressed="false">Todo</button>
+    </div>
+    <div class="months" id="periods" role="group" aria-label="Elegir periodo"></div>
+  </div>
 
   <div class="kpis">
-    <div class="card kpi"><div class="label">Pips del mes</div><div class="num" id="k-pips">–</div><div class="sub" id="k-pips-sub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Pips</div><div class="num" id="k-pips">–</div><div class="sub" id="k-pips-sub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Rentabilidad</div><div class="num" id="k-pct">–</div><div class="sub" id="k-pct-sub">&nbsp;</div></div>
     <div class="card kpi"><div class="label">Ganadoras</div><div class="num" id="k-win">–</div><div class="sub" id="k-win-sub">&nbsp;</div></div>
-    <div class="card kpi"><div class="label">Operaciones</div><div class="num" id="k-n">–</div><div class="sub" id="k-n-sub">&nbsp;</div></div>
-    <div class="card kpi"><div class="label">Pips desde el inicio</div><div class="num" id="k-total">–</div><div class="sub" id="k-total-sub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Desde el inicio</div><div class="num" id="k-total">–</div><div class="sub" id="k-total-sub">&nbsp;</div></div>
   </div>
 
   <div class="card chart">
     <div class="chart-head">
-      <h2>Pips acumulados <span id="chart-month" style="color:var(--muted)"></span></h2>
-      <span class="label">Incluye las pérdidas</span>
+      <h2><span id="chart-title">Pips acumulados</span> <span id="chart-period" style="color:var(--muted)"></span></h2>
+      <div class="seg small" role="group" aria-label="Unidad de la gráfica">
+        <button data-unit="pips" aria-pressed="true">Pips</button><button data-unit="pct" aria-pressed="false">%</button>
+      </div>
     </div>
     <div class="plot" id="plot"></div>
+    <div class="label" style="margin-top:6px">Incluye las pérdidas</div>
   </div>
 
   <section>
-    <div class="chart-head"><h2 style="font-size:18px;margin:0;font-weight:500">Operaciones cerradas</h2><span class="label" id="updated"></span></div>
+    <div class="chart-head"><h2 style="font-size:18px;margin:0;font-weight:500">Operaciones cerradas <span id="table-period" style="color:var(--muted)"></span></h2><span class="label" id="updated"></span></div>
     <table aria-label="Operaciones cerradas">
-      <thead><tr><th class="label">Fecha</th><th class="label">Cierre</th><th class="label">Tipo</th><th class="label r">Resultado</th></tr></thead>
+      <thead><tr><th class="label">Fecha</th><th class="label">Cierre</th><th class="label">Tipo</th><th class="label r">Pips</th><th class="label r">%</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <button class="more" id="more" hidden>Ver todas</button>
@@ -171,7 +185,7 @@
   </div>
 
   <div class="how">
-    <div class="card"><div class="label">Qué es un pip</div><p>En el oro (XAUUSD), 1 pip = 0,10 de precio. Lo que gana o pierde cada uno depende del tamaño de su lote.</p></div>
+    <div class="card"><div class="label">Pips y rentabilidad</div><p>En el oro (XAUUSD), 1 pip = 0,10 de precio. La rentabilidad usa nuestra gestión de referencia, 0,01 lotes en cuenta cent: cada 1000 pips son un 1 % de la cuenta, con interés compuesto.</p></div>
     <div class="card"><div class="label">Cómo se cuenta</div><p>Cada fila es el "Total rango" que el bot publica al cerrar la señal en el grupo, con su fecha y hora reales.</p></div>
     <div class="card"><div class="label">Qué no se publica</div><p>Precios de entrada y niveles. Eso es para los miembros. Aquí solo ves el resultado de cada operación ya cerrada.</p></div>
   </div>
@@ -186,18 +200,35 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
+// Rentabilidad de referencia (Edge Lab): 0,01 lotes en cuenta cent -> 1000 pips = 1 % de la cuenta.
+// Se calcula con interés compuesto: cada operación se aplica sobre el saldo que había antes.
+const PCT_POR_PIP = 0.001;
+
 const TZ = "Europe/Madrid";
 const MES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const fmtN = n => n.toLocaleString("es-ES");
 const fmtP = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmtN(Math.abs(n));
+const fmtPct = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
+const pct = pips => pips * PCT_POR_PIP;
+const compound = ops => (ops.reduce((a, o) => a * (1 + pct(o.pips) / 100), 1) - 1) * 100;
 const parts = iso => {
   const p = new Intl.DateTimeFormat("es-ES", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .formatToParts(new Date(iso)).reduce((a, x) => (a[x.type] = x.value, a), {});
-  return { ym: `${p.year}-${p.month}`, day: `${p.day}/${p.month}/${p.year}`, short: `${+p.day} ${MES[+p.month - 1].slice(0,3)}`, time: `${p.hour}:${p.minute}` };
+  const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);               // lunes de esa semana
+  return { ym: `${p.year}-${p.month}`, wk: d.toISOString().slice(0, 10),
+           day: `${p.day}/${p.month}/${p.year}`, short: `${+p.day} ${MES[+p.month - 1].slice(0,3)}`, time: `${p.hour}:${p.minute}` };
 };
 const monthName = ym => { const [y, m] = ym.split("-"); return `${MES[+m - 1]} ${y}`; };
+const weekName = wk => {
+  const a = new Date(wk + "T00:00:00Z"), b = new Date(a); b.setUTCDate(a.getUTCDate() + 6);
+  const ma = MES[a.getUTCMonth()].slice(0, 3), mb = MES[b.getUTCMonth()].slice(0, 3);
+  return ma === mb ? `${a.getUTCDate()}–${b.getUTCDate()} ${mb}` : `${a.getUTCDate()} ${ma} – ${b.getUTCDate()} ${mb}`;
+};
+const cap = t => t.replace(/^./, c => c.toUpperCase());
 
-let DATA = null, current = null, showAll = false;
+let DATA = null, PREV = null, showAll = false;
+const ST = { mode: "mes", key: null, unit: "pips" };
 
 // En GitHub Pages leemos el archivo directamente del repositorio (API de GitHub):
 // así el cierre aparece en segundos, sin esperar a que se reconstruya la web.
@@ -219,7 +250,41 @@ async function fetchData() {
   return r.json();
 }
 
-let PREV = null;
+const keyOf = o => ST.mode === "mes" ? o.p.ym : ST.mode === "semana" ? o.p.wk : "todo";
+const nameOf = k => ST.mode === "mes" ? monthName(k) : ST.mode === "semana" ? "semana del " + weekName(k) : "desde el inicio";
+function periods() {
+  if (ST.mode === "todo") return ["todo"];
+  const now = parts(new Date().toISOString());
+  const ks = new Set(DATA.operaciones.map(keyOf));
+  ks.add(ST.mode === "mes" ? now.ym : now.wk);
+  return [...ks].sort().slice(ST.mode === "mes" ? -6 : -8);
+}
+
+function drawPeriods() {
+  const box = document.getElementById("periods"), ks = periods();
+  if (!ks.includes(ST.key)) ST.key = ks[ks.length - 1];
+  box.innerHTML = "";
+  if (ST.mode === "todo") return;
+  ks.forEach(k => {
+    const b = document.createElement("button");
+    b.textContent = ST.mode === "mes" ? cap(monthName(k)) : weekName(k);
+    b.setAttribute("aria-pressed", k === ST.key);
+    b.onclick = () => { ST.key = k; showAll = false; drawPeriods(); render(); };
+    box.appendChild(b);
+  });
+}
+
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  ST.mode = b.dataset.mode; ST.key = null; showAll = false;
+  document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  drawPeriods(); render();
+});
+document.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => {
+  ST.unit = b.dataset.unit;
+  document.querySelectorAll("[data-unit]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+
 async function load() {
   let nuevo;
   try { nuevo = await fetchData(); }
@@ -234,38 +299,24 @@ async function load() {
   DATA.operaciones.sort((a, b) => new Date(a.cierre) - new Date(b.cierre));
   DATA.operaciones.forEach(o => o.p = parts(o.cierre));
   document.getElementById("live").classList.toggle("on", !!DATA.en_curso);
-  if (DATA.actualizado) document.getElementById("updated").textContent = "Actualizado " + parts(DATA.actualizado).day + " " + parts(DATA.actualizado).time;
-  const months = [...new Set(DATA.operaciones.map(o => o.p.ym))];
-  const nowYm = parts(new Date().toISOString()).ym;
-  if (!months.includes(nowYm)) months.push(nowYm);
-  months.sort();
-  if (!current || !months.includes(current)) current = nowYm;
-  const box = document.getElementById("months");
-  box.innerHTML = "";
-  months.slice(-6).forEach(ym => {
-    const b = document.createElement("button");
-    b.textContent = monthName(ym).replace(/^./, c => c.toUpperCase());
-    b.setAttribute("aria-pressed", ym === current);
-    b.onclick = () => { current = ym; showAll = false; [...box.children].forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
-    box.appendChild(b);
-  });
-  render();
-  if (antes !== null && DATA.operaciones.length > antes) {
+  if (DATA.actualizado) { const u = parts(DATA.actualizado); document.getElementById("updated").textContent = "Actualizado " + u.day + " " + u.time; }
+  const nueva = antes !== null && DATA.operaciones.length > antes;
+  if (nueva) ST.key = keyOf(DATA.operaciones[DATA.operaciones.length - 1]);
+  drawPeriods();
+  render(nueva);
+  if (nueva) {
     const o = DATA.operaciones[DATA.operaciones.length - 1];
-    current = o.p.ym;
-    [...box.children].forEach(x => x.setAttribute("aria-pressed", x.textContent.toLowerCase() === monthName(current)));
-    render(true);
-    countUp("k-total", totalAntes, totalAntes + DATA.operaciones.slice(antes).reduce((a, x) => a + x.pips, 0));
+    countUp("k-total", totalAntes, DATA.operaciones.reduce((a, x) => a + x.pips, 0), fmtP);
     toast(`Operación cerrada: ${o.lado} ${fmtP(o.pips)} pips`);
   }
 }
 
-function countUp(id, from, to) {
+function countUp(id, from, to, f) {
   const el = document.getElementById(id), t0 = performance.now(), dur = 1200;
   el.classList.add("flash");
   const step = t => {
     const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    el.textContent = fmtP(Math.round(from + (to - from) * e));
+    el.textContent = f(f === fmtP ? Math.round(from + (to - from) * e) : from + (to - from) * e);
     if (k < 1) requestAnimationFrame(step); else setTimeout(() => el.classList.remove("flash"), 1500);
   };
   requestAnimationFrame(step);
@@ -280,43 +331,56 @@ function toast(msg) {
 function render(fresh) {
   if (!DATA) return;
   const all = DATA.operaciones;
-  const ops = all.filter(o => o.p.ym === current);
+  const ops = all.filter(o => keyOf(o) === ST.key);
   const sum = ops.reduce((a, o) => a + o.pips, 0);
   const wins = ops.filter(o => o.pips > 0).length, losses = ops.filter(o => o.pips < 0).length;
   const total = all.reduce((a, o) => a + o.pips, 0);
+  const name = nameOf(ST.key);
   const set = (id, v) => document.getElementById(id).textContent = v;
-  const prevPips = document.getElementById("k-pips").dataset.v;
-  set("k-pips", ops.length ? fmtP(sum) : "0");
-  document.getElementById("k-pips").dataset.v = sum;
-  set("k-pips-sub", monthName(current));
+  const elP = document.getElementById("k-pips"), elR = document.getElementById("k-pct");
+  const prev = elP.dataset.v, prevPct = elR.dataset.v, pctNow = compound(ops);
+  set("k-pips", fmtP(sum)); elP.dataset.v = sum; elR.dataset.v = pctNow;
+  set("k-pips-sub", cap(name));
+  set("k-pct", fmtPct(pctNow));
+  set("k-pct-sub", "0,01 lotes en cent · interés compuesto");
   set("k-win", ops.length ? Math.round(wins / ops.length * 100) + " %" : "–");
-  set("k-win-sub", ops.length ? `${wins} ganadas · ${losses} en pérdida` : "Sin operaciones aún");
-  set("k-n", fmtN(ops.length));
-  set("k-n-sub", ops.length ? `Media ${fmtP(Math.round(sum / ops.length))} pips` : " ");
+  set("k-win-sub", ops.length ? `${wins} de ${ops.length} operaciones · ${losses} en pérdida` : "Sin operaciones aún");
   set("k-total", fmtP(total));
-  set("k-total-sub", all.length ? `${fmtN(all.length)} operaciones desde el ${all[0].p.day}` : " ");
-  document.getElementById("chart-month").textContent = "· " + monthName(current);
+  set("k-total-sub", all.length ? `pips · ${fmtPct(compound(all))} · ${fmtN(all.length)} operaciones desde el ${all[0].p.day}` : " ");
+  set("chart-title", ST.unit === "pct" ? "Rentabilidad acumulada" : "Pips acumulados");
+  set("chart-period", "· " + name);
+  set("table-period", "· " + name);
   chart(ops);
   table(ops, fresh);
-  if (fresh && prevPips !== undefined) countUp("k-pips", +prevPips, sum);
+  if (fresh && prev !== undefined) {
+    countUp("k-pips", +prev, sum, fmtP);
+    countUp("k-pct", +prevPct, pctNow, fmtPct);
+  }
 }
 
 function chart(ops) {
   const plot = document.getElementById("plot"), tip = document.getElementById("tip");
-  if (!ops.length) { plot.innerHTML = '<div class="empty">Aún no hay operaciones cerradas este mes.</div>'; return; }
-  const W = plot.clientWidth || 900, H = 260, L = 56, R = 12, T = 12, B = 28;
-  let acc = 0;
-  const pts = [{ v: 0, o: null }].concat(ops.map(o => ({ v: acc += o.pips, o })));
+  if (!ops.length) { plot.innerHTML = '<div class="empty">Aún no hay operaciones cerradas en este periodo.</div>'; return; }
+  const isPct = ST.unit === "pct";
+  const fmtAxis = v => isPct ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(+v.toFixed(3)).toLocaleString("es-ES") + " %" : fmtP(v);
+  const fmtVal = v => isPct ? fmtPct(v) : fmtP(v) + " pips";
+  const W = plot.clientWidth || 900, H = 260, L = 64, R = 12, T = 12, B = 28;
+  let acc = 0, bal = 1;
+  const pts = [{ v: 0, o: null }].concat(ops.map(o => {
+    acc += o.pips; bal *= 1 + pct(o.pips) / 100;
+    return { v: isPct ? (bal - 1) * 100 : acc, o };
+  }));
   const vals = pts.map(p => p.v);
   let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
-  const step = niceStep((hi - lo) / 4 || 50);
-  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step || step;
+  const step = niceStep((hi - lo) / 4 || (isPct ? 1 : 50));
+  lo = Math.floor(lo / step + 1e-9) * step; hi = Math.ceil(hi / step - 1e-9) * step || step;
   const x = i => L + (W - L - R) * (pts.length === 1 ? 0 : i / (pts.length - 1));
   const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   let g = "";
-  for (let v = lo; v <= hi + 1e-9; v += step) {
-    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#5A6876" : "#1E2A35"}" stroke-width="1"/>`;
-    g += `<text x="${L - 10}" y="${y(v) + 4}" text-anchor="end" fill="#8C9AA6" font-size="12" font-family="JetBrains Mono">${fmtP(v)}</text>`;
+  for (let k = 0, v = lo; v <= hi + step / 1000; k++, v = lo + k * step) {
+    const z = Math.abs(v) < step / 1000;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${z ? "#5A6876" : "#1E2A35"}" stroke-width="1"/>`;
+    g += `<text x="${L - 10}" y="${y(v) + 4}" text-anchor="end" fill="#8C9AA6" font-size="12" font-family="JetBrains Mono">${z ? "0" : fmtAxis(v)}</text>`;
   }
   const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
   const area = `${line}L${x(pts.length - 1)},${y(0)}L${x(0)},${y(0)}Z`;
@@ -324,12 +388,12 @@ function chart(ops) {
     .map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" fill="#8C9AA6" font-size="12" font-family="Inter">${ops[i - 1].p.short}</text>`).join("");
   const dots = pts.slice(1).map((p, k) => `<circle cx="${x(k + 1)}" cy="${y(p.v)}" r="4.5" fill="${p.o.pips < 0 ? "#FF7A7A" : "#2EE6A6"}" stroke="#121B23" stroke-width="2"/>`).join("");
   const last = pts[pts.length - 1];
-  plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pips acumulados del mes: ${fmtP(last.v)}">
+  plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Acumulado: ${fmtVal(last.v)}">
     <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2EE6A6" stop-opacity=".22"/><stop offset="1" stop-color="#2EE6A6" stop-opacity="0"/></linearGradient></defs>
     ${g}<path d="${area}" fill="url(#ga)"/><path d="${line}" fill="none" stroke="#2EE6A6" stroke-width="2" stroke-linejoin="round"/>
     ${dots}${labels}
     <line id="cross" y1="${T}" y2="${H - B}" stroke="#8C9AA6" stroke-dasharray="3 3" opacity="0"/>
-    <rect id="hit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg>`;
+    <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg>`;
   const svg = plot.querySelector("svg"), cross = svg.querySelector("#cross");
   const move = ev => {
     const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
@@ -337,7 +401,7 @@ function chart(ops) {
     i = Math.max(1, Math.min(pts.length - 1, i));
     const p = pts[i];
     cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", 1);
-    tip.innerHTML = `${p.o.p.day} · ${p.o.p.time}<br>${p.o.lado} <b class="">${fmtP(p.o.pips)} pips</b><br>Acumulado <b>${fmtP(p.v)}</b>`;
+    tip.innerHTML = `${p.o.p.day} · ${p.o.p.time}<br>${p.o.lado} <b>${fmtP(p.o.pips)} pips</b> (${fmtPct(pct(p.o.pips))})<br>Acumulado <b>${fmtVal(p.v)}</b>`;
     const pr = plot.getBoundingClientRect();
     tip.style.left = (pr.left + window.scrollX + x(i) * r.width / W) + "px";
     tip.style.top = (pr.top + window.scrollY + y(p.v) * r.height / H) + "px";
@@ -355,10 +419,11 @@ function niceStep(raw) {
 
 function table(ops, fresh) {
   const rows = ops.slice().reverse(), lim = showAll ? rows.length : 15;
+  const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
   document.getElementById("rows").innerHTML = rows.length ? rows.slice(0, lim).map(o => `<tr>
-    ${""}<td>${o.p.day}</td><td>${o.p.time}</td><td><span class="side">${o.lado}</span></td>
-    <td class="r ${o.pips > 0 ? "pos" : o.pips < 0 ? "neg" : ""}">${fmtP(o.pips)} pips</td></tr>`).join("")
-    : `<tr><td colspan="4" class="empty">Aún no hay operaciones cerradas en ${monthName(current)}.</td></tr>`;
+    <td>${o.p.day}</td><td>${o.p.time}</td><td><span class="side">${o.lado}</span></td>
+    <td class="r ${cls(o.pips)}">${fmtP(o.pips)}</td><td class="r ${cls(o.pips)}">${fmtPct(pct(o.pips))}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">Aún no hay operaciones cerradas en este periodo.</td></tr>`;
   if (fresh) document.querySelector("#rows tr")?.classList.add("new");
   const more = document.getElementById("more");
   more.hidden = rows.length <= lim;
