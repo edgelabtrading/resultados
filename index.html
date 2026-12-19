@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edge Lab · Resultados en abierto</title>
+<meta name="description" content="Todas las operaciones cerradas de las señales de oro de Edge Lab, también las de pérdidas. Registradas automáticamente.">
+<meta property="og:title" content="Edge Lab · Resultados en abierto">
+<meta property="og:description" content="Todas nuestras operaciones cerradas, también las de pérdidas. No te lo creas: compruébalo.">
+<meta property="og:image" content="logo.png">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0A1117; --charcoal: #121B23; --slate: #2A3642; --mint: #2EE6A6;
+    --light: #EEF2F3; --muted: #8C9AA6; --loss: #FF7A7A;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--navy); }
+  body {
+    margin: 0; color: var(--light); font: 400 16px/1.55 Inter, system-ui, sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(46,230,166,.10), transparent 60%),
+      var(--navy);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1, h2, .num { font-family: "Space Grotesk", Inter, sans-serif; }
+  .label { font: 500 12px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  header { display: flex; align-items: center; gap: 12px; }
+  header img { width: 44px; height: 44px; }
+  .brand { font: 700 20px/1 "Space Grotesk", sans-serif; letter-spacing: .14em; }
+  .brand span { color: var(--mint); }
+  .hero { margin: 36px 0 24px; }
+  .hero h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.05; margin: 10px 0 12px; font-weight: 700; }
+  .hero h1 em { font-style: normal; color: var(--mint); }
+  .hero p { margin: 0; max-width: 640px; color: #C5CED4; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    background: var(--mint); color: #06221A; font: 600 15px/1 Inter, sans-serif;
+    padding: 14px 20px; border-radius: 999px; white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:focus-visible { outline: 2px solid var(--light); outline-offset: 3px; }
+
+  .live {
+    display: none; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    border: 1px solid rgba(46,230,166,.45); background: rgba(46,230,166,.07);
+    border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px;
+  }
+  .live.on { display: flex; }
+  .live strong { font: 700 18px/1.2 "Space Grotesk", sans-serif; }
+  .live small { display: block; color: #C5CED4; margin-top: 4px; font-size: 14px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--mint); margin-right: 8px; box-shadow: 0 0 0 0 rgba(46,230,166,.6); animation: pulse 1.8s infinite; vertical-align: 2px; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(46,230,166,0); } 100% { box-shadow: 0 0 0 0 rgba(46,230,166,0); } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+
+  .months { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+  .months button {
+    font: 500 14px/1 Inter, sans-serif; color: var(--light); background: var(--charcoal);
+    border: 1px solid var(--slate); border-radius: 999px; padding: 9px 14px; cursor: pointer;
+  }
+  .months button[aria-pressed="true"] { background: var(--light); color: var(--navy); border-color: var(--light); }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .card { background: var(--charcoal); border: 1px solid var(--slate); border-radius: var(--radius); padding: 16px 18px; }
+  .kpi .num { font-size: clamp(26px, 4.4vw, 36px); font-weight: 700; margin-top: 8px; line-height: 1.1; }
+  .kpi .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .chart { margin-top: 12px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .chart-head h2 { font-size: 18px; margin: 0; font-weight: 500; }
+  .plot { position: relative; margin-top: 12px; }
+  .plot svg { display: block; width: 100%; height: 260px; overflow: visible; }
+  .flash { color: var(--mint); transition: color .6s; }
+  tr.new td { animation: newrow 3s ease-out; }
+  @keyframes newrow { 0%, 40% { background: rgba(46,230,166,.18); } 100% { background: transparent; } }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; transition: .3s;
+    background: var(--mint); color: #06221A; font: 600 15px/1.2 Inter, sans-serif; padding: 14px 20px; border-radius: 999px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.4); pointer-events: none; z-index: 10; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--light); color: var(--navy);
+    font-size: 13px; line-height: 1.35; padding: 8px 10px; border-radius: 8px; white-space: nowrap;
+    transform: translate(-50%, calc(-100% - 12px)); opacity: 0; transition: opacity .1s;
+  }
+  .tip b { font-family: "Space Grotesk", sans-serif; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+  th { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--slate); }
+  td { padding: 12px 8px; border-bottom: 1px solid rgba(42,54,66,.6); }
+  td.r, th.r { text-align: right; }
+  .side { font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .08em; padding: 5px 8px; border-radius: 6px; background: var(--slate); }
+  .pos { color: var(--mint); font-weight: 600; }
+  .neg { color: var(--loss); font-weight: 600; }
+  .more { margin-top: 12px; background: none; border: 1px solid var(--slate); color: var(--light); border-radius: 999px; padding: 9px 14px; font: 500 14px Inter, sans-serif; cursor: pointer; }
+
+  .join { margin-top: 28px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+    background: linear-gradient(135deg, #12241F, var(--charcoal)); border-color: rgba(46,230,166,.35); padding: 24px; }
+  .join h2 { margin: 6px 0 6px; font-size: 26px; }
+  .join p { margin: 0; color: #C5CED4; max-width: 520px; }
+  .how { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 720px) { .how { grid-template-columns: 1fr; } }
+  .how .card p { margin: 6px 0 0; color: #C5CED4; font-size: 14px; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+  footer strong { color: var(--light); }
+  section { margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="favicon.png" alt="">
+    <div class="brand">EDGE <span>LAB</span></div>
+  </header>
+
+  <div class="hero">
+    <div class="label">Resultados en abierto · XAUUSD</div>
+    <h1>No te lo creas. <em>Compruébalo.</em></h1>
+    <p>Aquí están <strong>todas</strong> las operaciones cerradas de nuestras señales de oro, también las de pérdidas. Las apunta el bot automáticamente en el momento del cierre: nadie elige qué se enseña.</p>
+  </div>
+
+  <div class="live" id="live" role="status">
+    <div>
+      <strong><span class="dot" aria-hidden="true"></span>Señal en curso 🔒 Solo miembros</strong>
+      <small>Los detalles de la operación solo se ven dentro de la comunidad. Aquí aparecerá el resultado cuando se cierre.</small>
+    </div>
+    <a class="btn" href="https://t.me/+S_0ANysigNlkYmQ0" target="_blank" rel="noopener">Unirme gratis →</a>
+  </div>
+
+  <div class="months" id="months" role="group" aria-label="Elegir mes"></div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="label">Pips del mes</div><div class="num" id="k-pips">–</div><div class="sub" id="k-pips-sub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Ganadoras</div><div class="num" id="k-win">–</div><div class="sub" id="k-win-sub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Operaciones</div><div class="num" id="k-n">–</div><div class="sub" id="k-n-sub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Pips desde el inicio</div><div class="num" id="k-total">–</div><div class="sub" id="k-total-sub">&nbsp;</div></div>
+  </div>
+
+  <div class="card chart">
+    <div class="chart-head">
+      <h2>Pips acumulados <span id="chart-month" style="color:var(--muted)"></span></h2>
+      <span class="label">Incluye las pérdidas</span>
+    </div>
+    <div class="plot" id="plot"></div>
+  </div>
+
+  <section>
+    <div class="chart-head"><h2 style="font-size:18px;margin:0;font-weight:500">Operaciones cerradas</h2><span class="label" id="updated"></span></div>
+    <table aria-label="Operaciones cerradas">
+      <thead><tr><th class="label">Fecha</th><th class="label">Cierre</th><th class="label">Tipo</th><th class="label r">Resultado</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button class="more" id="more" hidden>Ver todas</button>
+  </section>
+
+  <div class="card join">
+    <div>
+      <div class="label" style="color:var(--mint)">Comunidad Edge Lab</div>
+      <h2>Comunidad 100% gratis</h2>
+      <p>Solo necesitas una cuenta en VT Markets. Dentro tienes las señales diarias con todos los detalles, análisis semanal, formación y un chat para resolver dudas.</p>
+    </div>
+    <a class="btn" href="https://t.me/+S_0ANysigNlkYmQ0" target="_blank" rel="noopener">Entrar al canal de iniciación →</a>
+  </div>
+
+  <div class="how">
+    <div class="card"><div class="label">Qué es un pip</div><p>En el oro (XAUUSD), 1 pip = 0,10 de precio. Lo que gana o pierde cada uno depende del tamaño de su lote.</p></div>
+    <div class="card"><div class="label">Cómo se cuenta</div><p>Cada fila es el "Total rango" que el bot publica al cerrar la señal en el grupo, con su fecha y hora reales.</p></div>
+    <div class="card"><div class="label">Qué no se publica</div><p>Precios de entrada y niveles. Eso es para los miembros. Aquí solo ves el resultado de cada operación ya cerrada.</p></div>
+  </div>
+
+  <footer>
+    <p><strong>No es consejo de inversión.</strong> Operar en los mercados conlleva riesgo y puedes perder tu dinero. Los resultados pasados no garantizan resultados futuros. Los pips no incluyen comisiones ni spread de cada cuenta.</p>
+    <p>EDGE LAB · DISCIPLINA · FORMACIÓN · TRADING</p>
+  </footer>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const TZ = "Europe/Madrid";
+const MES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const fmtN = n => n.toLocaleString("es-ES");
+const fmtP = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmtN(Math.abs(n));
+const parts = iso => {
+  const p = new Intl.DateTimeFormat("es-ES", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(iso)).reduce((a, x) => (a[x.type] = x.value, a), {});
+  return { ym: `${p.year}-${p.month}`, day: `${p.day}/${p.month}/${p.year}`, short: `${+p.day} ${MES[+p.month - 1].slice(0,3)}`, time: `${p.hour}:${p.minute}` };
+};
+const monthName = ym => { const [y, m] = ym.split("-"); return `${MES[+m - 1]} ${y}`; };
+
+let DATA = null, current = null, showAll = false;
+
+// En GitHub Pages leemos el archivo directamente del repositorio (API de GitHub):
+// así el cierre aparece en segundos, sin esperar a que se reconstruya la web.
+const GH_API = (() => {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  if (!m) return null;
+  const repo = location.pathname.split("/").filter(Boolean)[0] || location.hostname;
+  return `https://api.github.com/repos/${m[1]}/${repo}/contents/resultados.json`;
+})();
+
+async function fetchData() {
+  if (GH_API) {
+    try {
+      const r = await fetch(GH_API, { cache: "no-cache", headers: { Accept: "application/vnd.github.raw+json" } });
+      if (r.ok) return await r.json();
+    } catch (e) {}
+  }
+  const r = await fetch("resultados.json?t=" + Date.now(), { cache: "no-store" });
+  return r.json();
+}
+
+let PREV = null;
+async function load() {
+  let nuevo;
+  try { nuevo = await fetchData(); }
+  catch (e) { if (DATA) return; nuevo = { en_curso: false, operaciones: [] }; }
+  const firma = JSON.stringify([nuevo.en_curso, nuevo.operaciones]);
+  if (DATA && firma === PREV) return;           // nada nuevo
+  const antes = DATA ? DATA.operaciones.length : null;
+  const totalAntes = DATA ? DATA.operaciones.reduce((a, o) => a + o.pips, 0) : null;
+  PREV = firma;
+  DATA = nuevo;
+  DATA.operaciones = (DATA.operaciones || []).filter(o => !isNaN(new Date(o.cierre)));
+  DATA.operaciones.sort((a, b) => new Date(a.cierre) - new Date(b.cierre));
+  DATA.operaciones.forEach(o => o.p = parts(o.cierre));
+  document.getElementById("live").classList.toggle("on", !!DATA.en_curso);
+  if (DATA.actualizado) document.getElementById("updated").textContent = "Actualizado " + parts(DATA.actualizado).day + " " + parts(DATA.actualizado).time;
+  const months = [...new Set(DATA.operaciones.map(o => o.p.ym))];
+  const nowYm = parts(new Date().toISOString()).ym;
+  if (!months.includes(nowYm)) months.push(nowYm);
+  months.sort();
+  if (!current || !months.includes(current)) current = nowYm;
+  const box = document.getElementById("months");
+  box.innerHTML = "";
+  months.slice(-6).forEach(ym => {
+    const b = document.createElement("button");
+    b.textContent = monthName(ym).replace(/^./, c => c.toUpperCase());
+    b.setAttribute("aria-pressed", ym === current);
+    b.onclick = () => { current = ym; showAll = false; [...box.children].forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
+    box.appendChild(b);
+  });
+  render();
+  if (antes !== null && DATA.operaciones.length > antes) {
+    const o = DATA.operaciones[DATA.operaciones.length - 1];
+    current = o.p.ym;
+    [...box.children].forEach(x => x.setAttribute("aria-pressed", x.textContent.toLowerCase() === monthName(current)));
+    render(true);
+    countUp("k-total", totalAntes, totalAntes + DATA.operaciones.slice(antes).reduce((a, x) => a + x.pips, 0));
+    toast(`Operación cerrada: ${o.lado} ${fmtP(o.pips)} pips`);
+  }
+}
+
+function countUp(id, from, to) {
+  const el = document.getElementById(id), t0 = performance.now(), dur = 1200;
+  el.classList.add("flash");
+  const step = t => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmtP(Math.round(from + (to - from) * e));
+    if (k < 1) requestAnimationFrame(step); else setTimeout(() => el.classList.remove("flash"), 1500);
+  };
+  requestAnimationFrame(step);
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 6000);
+}
+
+function render(fresh) {
+  if (!DATA) return;
+  const all = DATA.operaciones;
+  const ops = all.filter(o => o.p.ym === current);
+  const sum = ops.reduce((a, o) => a + o.pips, 0);
+  const wins = ops.filter(o => o.pips > 0).length, losses = ops.filter(o => o.pips < 0).length;
+  const total = all.reduce((a, o) => a + o.pips, 0);
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  const prevPips = document.getElementById("k-pips").dataset.v;
+  set("k-pips", ops.length ? fmtP(sum) : "0");
+  document.getElementById("k-pips").dataset.v = sum;
+  set("k-pips-sub", monthName(current));
+  set("k-win", ops.length ? Math.round(wins / ops.length * 100) + " %" : "–");
+  set("k-win-sub", ops.length ? `${wins} ganadas · ${losses} en pérdida` : "Sin operaciones aún");
+  set("k-n", fmtN(ops.length));
+  set("k-n-sub", ops.length ? `Media ${fmtP(Math.round(sum / ops.length))} pips` : " ");
+  set("k-total", fmtP(total));
+  set("k-total-sub", all.length ? `${fmtN(all.length)} operaciones desde el ${all[0].p.day}` : " ");
+  document.getElementById("chart-month").textContent = "· " + monthName(current);
+  chart(ops);
+  table(ops, fresh);
+  if (fresh && prevPips !== undefined) countUp("k-pips", +prevPips, sum);
+}
+
+function chart(ops) {
+  const plot = document.getElementById("plot"), tip = document.getElementById("tip");
+  if (!ops.length) { plot.innerHTML = '<div class="empty">Aún no hay operaciones cerradas este mes.</div>'; return; }
+  const W = plot.clientWidth || 900, H = 260, L = 56, R = 12, T = 12, B = 28;
+  let acc = 0;
+  const pts = [{ v: 0, o: null }].concat(ops.map(o => ({ v: acc += o.pips, o })));
+  const vals = pts.map(p => p.v);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const step = niceStep((hi - lo) / 4 || 50);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step || step;
+  const x = i => L + (W - L - R) * (pts.length === 1 ? 0 : i / (pts.length - 1));
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let g = "";
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#5A6876" : "#1E2A35"}" stroke-width="1"/>`;
+    g += `<text x="${L - 10}" y="${y(v) + 4}" text-anchor="end" fill="#8C9AA6" font-size="12" font-family="JetBrains Mono">${fmtP(v)}</text>`;
+  }
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+  const area = `${line}L${x(pts.length - 1)},${y(0)}L${x(0)},${y(0)}Z`;
+  const labels = [1, Math.ceil(ops.length / 2), ops.length].filter((v, i, a) => a.indexOf(v) === i && v >= 1)
+    .map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" fill="#8C9AA6" font-size="12" font-family="Inter">${ops[i - 1].p.short}</text>`).join("");
+  const dots = pts.slice(1).map((p, k) => `<circle cx="${x(k + 1)}" cy="${y(p.v)}" r="4.5" fill="${p.o.pips < 0 ? "#FF7A7A" : "#2EE6A6"}" stroke="#121B23" stroke-width="2"/>`).join("");
+  const last = pts[pts.length - 1];
+  plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pips acumulados del mes: ${fmtP(last.v)}">
+    <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2EE6A6" stop-opacity=".22"/><stop offset="1" stop-color="#2EE6A6" stop-opacity="0"/></linearGradient></defs>
+    ${g}<path d="${area}" fill="url(#ga)"/><path d="${line}" fill="none" stroke="#2EE6A6" stroke-width="2" stroke-linejoin="round"/>
+    ${dots}${labels}
+    <line id="cross" y1="${T}" y2="${H - B}" stroke="#8C9AA6" stroke-dasharray="3 3" opacity="0"/>
+    <rect id="hit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg>`;
+  const svg = plot.querySelector("svg"), cross = svg.querySelector("#cross");
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+    let i = Math.round((sx - L) / ((W - L - R) / Math.max(1, pts.length - 1)));
+    i = Math.max(1, Math.min(pts.length - 1, i));
+    const p = pts[i];
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", 1);
+    tip.innerHTML = `${p.o.p.day} · ${p.o.p.time}<br>${p.o.lado} <b class="">${fmtP(p.o.pips)} pips</b><br>Acumulado <b>${fmtP(p.v)}</b>`;
+    const pr = plot.getBoundingClientRect();
+    tip.style.left = (pr.left + window.scrollX + x(i) * r.width / W) + "px";
+    tip.style.top = (pr.top + window.scrollY + y(p.v) * r.height / H) + "px";
+    tip.style.opacity = 1;
+  };
+  svg.addEventListener("pointermove", move);
+  svg.addEventListener("pointerdown", move);
+  svg.addEventListener("pointerleave", () => { tip.style.opacity = 0; cross.setAttribute("opacity", 0); });
+}
+
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+
+function table(ops, fresh) {
+  const rows = ops.slice().reverse(), lim = showAll ? rows.length : 15;
+  document.getElementById("rows").innerHTML = rows.length ? rows.slice(0, lim).map(o => `<tr>
+    ${""}<td>${o.p.day}</td><td>${o.p.time}</td><td><span class="side">${o.lado}</span></td>
+    <td class="r ${o.pips > 0 ? "pos" : o.pips < 0 ? "neg" : ""}">${fmtP(o.pips)} pips</td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">Aún no hay operaciones cerradas en ${monthName(current)}.</td></tr>`;
+  if (fresh) document.querySelector("#rows tr")?.classList.add("new");
+  const more = document.getElementById("more");
+  more.hidden = rows.length <= lim;
+  more.onclick = () => { showAll = true; table(ops); };
+}
+
+load();
+setInterval(() => { if (!document.hidden) load(); }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+</script>
+</body>
+</html>
