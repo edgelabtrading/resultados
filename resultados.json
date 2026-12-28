@@ -1,6 +1,6 @@
 {
- "actualizado": "2026-12-28T18:59+01:00",
- "en_curso": true,
+ "actualizado": "2026-12-28T22:49+01:00",
+ "en_curso": false,
  "operaciones": [
   {
    "apertura": "2026-12-21T08:54+01:00",
@@ -271,6 +271,12 @@
    "cierre": "2026-12-28T16:48+01:00",
    "lado": "BUY",
    "pips": 130
+  },
+  {
+   "apertura": "2026-12-28T17:27+01:00",
+   "cierre": "2026-12-28T22:49+01:00",
+   "lado": "BUY",
+   "pips": 380
   }
  ]
 }
