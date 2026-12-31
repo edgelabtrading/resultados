@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-31T08:21+01:00",
+ "actualizado": "2026-12-31T08:23+01:00",
  "en_curso": false,
  "operaciones": [
   {
@@ -294,7 +294,7 @@
    "apertura": "2026-12-29T09:56+01:00",
    "cierre": "2026-12-31T08:21+01:00",
    "lado": "BUY",
-   "pips": 84
+   "pips": 143
   }
  ]
 }
